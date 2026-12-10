@@ -3,9 +3,9 @@
   "id": "topopt",
   "name": "TopOpt",
   "kind": "plugin",
-  "version": "0.12.2",
+  "version": "0.13.0",
   "licence": "Apache-2.0",
-  "min_app_version": "0.49.1",
+  "min_app_version": "0.55.0",
   "summary": "Topology optimization: pick a body, supports and loads; get a light, stiff part as a mesh or solid, with a stress check.",
   "description": "WORKSHOP.md",
   "category": "generators",
@@ -29,7 +29,7 @@
   ],
   "files": [
     {
-      "asset": "topopt-0.12.2.zip",
+      "asset": "topopt-0.13.0.zip",
       "role": "package"
     },
     {

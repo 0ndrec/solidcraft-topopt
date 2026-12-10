@@ -32,7 +32,7 @@ Limits that shaped the design:
 | Fuel | 10 M default; app ceiling 100 G; up to **10 T** when approved at install | same |
 | Memory | 64 MiB default; up to 4096 MiB when approved | same |
 | File read / write | 1 MiB per call | same |
-| Manifest | ≤ 16 KiB | |
+| Manifest | ≤ 64 KiB (SolidCraft 0.55–0.58; 128 KiB from 0.59) | |
 
 Fuel, not time, is the real limit: 100 G of fuel is about 28 s of computation, and inside the app fuel runs out faster than headless. The sandbox has one thread, no GPU, no processes.
 

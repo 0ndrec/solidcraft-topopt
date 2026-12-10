@@ -38,18 +38,34 @@ def flag(title, default, desc):
     return {"type": "boolean", "title": title, "default": default, "description": desc}
 
 
-def named(title, icon, schema):
-    """A readable title (the entry's menu-slot name: menus, ribbon and dialog show it) and an icon."""
+def named(title, icon, schema, tip):
+    """A readable title (the entry's menu-slot name: menus, ribbon and dialog show it), an icon,
+    and what the command does: its schema's description, shown as the tooltip of its ribbon
+    button and menu row (SolidCraft 0.57+) and at the top of its dialog."""
     schema = dict(schema)
+    schema["description"] = tip
     schema["x-solidcraft-icon"] = f"icons/{icon}.svg"
     return {"slots": [{"kind": "menu", "name": title}], "input_schema": schema}
 
 
 EMPTY = {"type": "object", "properties": {}}
+TIPS = {
+    "design-body": "Pick the body material may fill, its material, and how much of it the part may keep. Starts a new study.",
+    "add-support": "Faces that are bolted, clamped or resting on something. The part is held there.",
+    "add-load": "Faces a force pushes on, and in which load case. Several cases are separate situations the part must survive.",
+    "keep-face": "Faces that must stay exactly as modelled: mating, sealing or cosmetic faces. They are kept with solid material under them.",
+    "optimize": "Find the stiffest shape that uses the material you allowed. Runs in the background; with TopOpt Solver running, on every CPU core or the GPU.",
+    "create-body": "Insert the result into the design and make it a solid.",
+    "remesh": "Make the result's surface again with the Mesh tab's settings, without optimizing again.",
+    "delete-item": "Remove a support, load or kept surface by its number in the panel.",
+    "clear-all": "Remove every support, load and kept surface of the study.",
+    "refresh": "Show the latest progress and result in the TopOpt panel.",
+    "panel": "Open the TopOpt panel: the study, its settings and its result.",
+}
 PANEL_EVENT = {"type": "object", "additionalProperties": True, "properties": {}}
 
 entries = [
-    {"name": "design-body", "effect": "edit", **named("Design body", "design_body", {
+    {"name": "design-body", "effect": "edit", **named("Design body", "design_body", tip=TIPS["design-body"], schema={
         "type": "object", "required": ["body"], "properties": {
             "body": sel("Design body", "body", "The solid that bounds the part (a blank or the part's envelope). Material is only placed inside it.", 1, 1),
             "keep_out": sel("Keep empty", "body", "Optional: bodies whose space must stay free, such as bolt heads, cables or neighbouring parts."),
@@ -61,7 +77,7 @@ entries = [
             "max_elements": num("Element budget", 40000, 1000, 400000, "Elements in the body's bounding box. 40 000 for a first look (minutes); 100 000 or more for the final part.", integer=True),
             "min_member": num("Thinnest member", 0.0, 0.0, 10000.0, "Smallest strut or wall. Larger gives fewer, thicker struts that print more easily. 0 = about three elements.", "mm"),
         }})},
-    {"name": "add-support", "effect": "edit", **named("Add support", "add_support", {
+    {"name": "add-support", "effect": "edit", **named("Add support", "add_support", tip=TIPS["add-support"], schema={
         "type": "object", "required": ["faces"], "properties": {
             "faces": sel("Faces", "face", "Faces of the design body that are bolted, clamped or resting on something. They stay in the part, joined to it.", 1),
             "fix_x": flag("Hold in X", True, "Untick to let the faces slide along X."),
@@ -70,7 +86,7 @@ entries = [
             "replace": num("Item to change", 0, 0, 100000, "Filled in when you double-click a row; 0 adds a new support.", integer=True),
             "delete": flag("Delete this item", False, "With an item number: remove it instead of changing it."),
         }})},
-    {"name": "add-load", "effect": "edit", **named("Add load", "add_load", {
+    {"name": "add-load", "effect": "edit", **named("Add load", "add_load", tip=TIPS["add-load"], schema={
         "type": "object", "required": ["faces"], "properties": {
             "faces": sel("Faces", "face", "Faces of the design body the force acts on. The total force is spread evenly over them.", 1),
             "mode": {"type": "string", "title": "Direction", "default": "vector", "oneOf": [
@@ -84,22 +100,22 @@ entries = [
             "replace": num("Item to change", 0, 0, 100000, "Filled in when you double-click a row; 0 adds a new load.", integer=True),
             "delete": flag("Delete this item", False, "With an item number: remove it instead of changing it."),
         }})},
-    {"name": "keep-face", "effect": "edit", **named("Keep surface", "keep_face", {
+    {"name": "keep-face", "effect": "edit", **named("Keep surface", "keep_face", tip=TIPS["keep-face"], schema={
         "type": "object", "required": ["faces"], "properties": {
             "faces": sel("Faces", "face", "Faces of the design body that must stay exactly as they are: mating, sealing or cosmetic faces.", 1),
             "thickness": num("Solid depth", 0.0, 0.0, 10000.0, "Solid material kept under the faces. 0 = the pad thickness (about 1.5 elements).", "mm"),
             "replace": num("Item to change", 0, 0, 100000, "Filled in when you double-click a row; 0 adds a new kept surface.", integer=True),
             "delete": flag("Delete this item", False, "With an item number: remove it instead of changing it."),
         }})},
-    {"name": "optimize", "job": True, **named("Optimize", "optimize", EMPTY)},
-    {"name": "create-body", "effect": "edit", **named("Create body", "create_body", EMPTY)},
-    {"name": "remesh", "job": True, **named("Re-mesh", "remesh", EMPTY)},
-    {"name": "delete-item", "effect": "edit", **named("Delete item", "delete_item", {
+    {"name": "optimize", "job": True, **named("Optimize", "optimize", EMPTY, TIPS["optimize"])},
+    {"name": "create-body", "effect": "edit", **named("Create body", "create_body", EMPTY, TIPS["create-body"])},
+    {"name": "remesh", "job": True, **named("Re-mesh", "remesh", EMPTY, TIPS["remesh"])},
+    {"name": "delete-item", "effect": "edit", **named("Delete item", "delete_item", tip=TIPS["delete-item"], schema={
         "type": "object", "required": ["id"], "properties": {"id": num("Item", 1, 1, 100000, "The number in the # column of the panel.", integer=True)}})},
-    {"name": "clear-all", "effect": "edit", **named("Clear supports and loads", "clear_all", EMPTY)},
-    {"name": "refresh", "effect": "read", **named("Refresh TopOpt panel", "refresh", EMPTY)},
+    {"name": "clear-all", "effect": "edit", **named("Clear supports and loads", "clear_all", EMPTY, TIPS["clear-all"])},
+    {"name": "refresh", "effect": "read", **named("Refresh TopOpt panel", "refresh", EMPTY, TIPS["refresh"])},
     # Opens the panel; also takes the panel's field changes and row double-clicks.
-    {"name": "panel", "effect": "edit", **named("TopOpt panel", "panel", PANEL_EVENT)},
+    {"name": "panel", "effect": "edit", **named("TopOpt panel", "panel", PANEL_EVENT, TIPS["panel"])},
 ]
 
 
@@ -162,15 +178,11 @@ material_form = node({"form": {"bind": "/material", "fields": [
     field("nu", "Poisson ratio", "number"),
     field("density", "Density, g/cm3 (for the mass)", "number")]}})
 material = node({"group": [material_note, material_form]})
-mesh_note = node({"text": "How the result is turned into a surface. Change these, then press Re-mesh on the Run tab: no new optimization. If Create body gives only a mesh, try the HC smoother."})
+mesh_note = node({"text": "How the result is turned into a surface. Change these, then press Re-mesh on the Run tab: no new optimization. If Create body cannot make a solid, Re-mesh with the HC smoother and try again, or untick Create body makes a solid to insert the mesh body."})
 mesh_form = node({"form": {"bind": "/mesh", "fields": [
     field("triangles", "Triangles (up to 50 000; fewer = lighter file)", "number"),
     field("smoothing", "Smoothing passes (20; more = smoother)", "number"),
-    # The smoother as three toggles that act as radio buttons: SolidCraft's panel dropdowns
-    # (0.49-0.50) never send a change event, so a "choice" field cannot be changed.
-    field("smoother_bilateral", "Smoother: bilateral (default, keeps creases)", "toggle"),
-    field("smoother_taubin", "Smoother: Taubin (fastest)", "toggle"),
-    field("smoother_hc", "Smoother: HC (keeps volume, solids most often)", "toggle"),
+    field("smoother", "Smoother", "choice", ["Bilateral (default, keeps creases)", "HC (keeps volume)", "Taubin (fastest)"]),
     field("upsample", "Finer surface (2 = round struts, 1 = fastest)", "number"),
     field("keep_faces", "Keep the body's faces exact (mounting faces)", "toggle"),
     field("sharp_edges", "Keep the body's sharp edges sharp", "toggle"),
@@ -198,7 +210,9 @@ nodes[root] = {"widget": {"group": [next_row, tabs]}}
 manifest = {
     "id": "topopt",
     "name": "TopOpt",
-    "version": "0.12.2",
+    "version": "0.13.0",
+    # Convert Mesh's repair (0.55); panel choices send their change (0.52).
+    "min_host_version": "0.55.0",
     "description": "Topology optimization: pick a design body, supports and loads; get a lightweight, stiff part as a mesh or solid.",
     "capabilities": ["commands@0.2", "ui@0.1", "storage@0.1", "forms@0.1"],
     "runtime": {
@@ -214,8 +228,8 @@ manifest = {
 }
 
 out = pathlib.Path(__file__).resolve().parent.parent / "plugins" / "topopt" / "plugin.json"
-# Compact: the manifest limit is 16 KiB.
+# Compact: the manifest limit is 64 KiB (SolidCraft 0.55 to 0.58; 128 KiB from 0.59).
 text = json.dumps(manifest, separators=(",", ":"), ensure_ascii=False) + "\n"
-assert len(text.encode()) < 16 * 1024, f"manifest is {len(text.encode())} bytes, over 16 KiB"
+assert len(text.encode()) < 64 * 1024, f"manifest is {len(text.encode())} bytes, over 64 KiB"
 out.write_text(text, encoding="utf-8")
 print(out, len(text.encode()), "bytes,", len(entries), "entries")

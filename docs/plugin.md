@@ -1,6 +1,6 @@
 # The TopOpt plugin for SolidCraft — user guide
 
-The TopOpt plugin (v0.12.2, SolidCraft 0.49.1 and 0.50) does **topology optimization** in your model. You say where material may go, where the part is held and where it is pushed; the plugin finds the stiffest shape from the share of material you allow and inserts it into the model as a body.
+The TopOpt plugin (v0.13.0, SolidCraft 0.55 or later; tested with 0.58) does **topology optimization** in your model. You say where material may go, where the part is held and where it is pushed; the plugin finds the stiffest shape from the share of material you allow and inserts it into the model as a body.
 
 ![The TopOpt panel and ribbon in SolidCraft, with the FPV frame study (examples/fpv-frame)](images/solidcraft-panel.png)
 
@@ -77,7 +77,7 @@ Optimize is a long-running job: progress and Cancel are in the operations panel 
 
 ### 5. Result — **Create body**
 
-Inserts the result as a mesh body and, when "Create body makes a solid" is on (Mesh tab), converts it to a solid. The **Run** tab shows the result first: mass, the deflection and stress check (below), volume share and compliance (lower is stiffer); then the run (outcome, iterations and time), grid, triangles, genus (through-holes) and warnings, and the study's status. It also shows how the result holds up: the result, made solid where it has material, is analysed once more under every load case, giving its **largest deflection** in mm and the **von Mises stress** in MPa (99 % of the material is below the first number; the second is the highest single voxel). Compare the stress with your material's strength divided by a safety factor; for a 3D print, use the strength across layers.
+Inserts the result as a mesh body and, when "Create body makes a solid" is on (Mesh tab), converts it to a solid. The conversion repairs the mesh first (SolidCraft's Convert Mesh with Repair: holes, doubled, flipped and stray facets). Since SolidCraft 0.58 a command that fails ends the plugin's whole run, so when the conversion is refused nothing is inserted and the message says why: Re-mesh with the HC smoother and try again, or untick "Create body makes a solid" to insert the mesh body. The **Run** tab shows the result first: mass, the deflection and stress check (below), volume share and compliance (lower is stiffer); then the run (outcome, iterations and time), grid, triangles, genus (through-holes) and warnings, and the study's status. It also shows how the result holds up: the result, made solid where it has material, is analysed once more under every load case, giving its **largest deflection** in mm and the **von Mises stress** in MPa (99 % of the material is below the first number; the second is the highest single voxel). Compare the stress with your material's strength divided by a safety factor; for a 3D print, use the strength across layers.
 
 ![The Run tab after the FPV frame study: mass, deflection and stress, per load case too](images/fpv-panel-run.png)
 
@@ -93,7 +93,7 @@ With "Keep the body's faces exact" and "Keep its sharp edges sharp" (both on by 
 
 ## Panel tabs
 
-Each tab starts with a short note on what it is for, and each setting's label gives its unit, what more or less of it does and, where it helps, its default. The dialogs' fields explain how to choose them.
+Each tab starts with a short note on what it is for, and each setting's label gives its unit, what more or less of it does and, where it helps, its default. The dialogs' fields explain how to choose them, and each command's ribbon button and menu row says in its tooltip what it does (SolidCraft 0.57+).
 
 | Tab | Content |
 |---|---|
@@ -101,7 +101,7 @@ Each tab starts with a short note on what it is for, and each setting's label gi
 | **Run** | Optimize, Create body, Re-mesh, Refresh; study status (where it runs, time estimate); the result |
 | **Settings** | Keep %, element size, element budget, thinnest member, join every support to the part (on), max iterations (default 150), time limit (480 s) |
 | **Material** | Preset (aluminium 6061 and 7075, structural steel, stainless 316, Ti-6Al-4V, PLA, PETG, ABS, PA12, Custom); E, ν, density |
-| **Mesh** | Triangles (up to 50 000), smoothing passes (20), smoother: three switches of which one is on (Bilateral, the default: keeps creases and gives the most accurate surface; Taubin, the fastest; HC, which keeps the volume), finer surface (2 = round members, 1 = faster), keep the body's faces exact, keep its sharp edges sharp, round the joints to supports and loads, remove floating pieces, fill closed cavities, Create body makes a solid |
+| **Mesh** | Triangles (up to 50 000), smoothing passes (20), smoother, a list (Bilateral, the default: keeps creases and gives the most accurate surface; HC, which keeps the volume; Taubin, the fastest), finer surface (2 = round members, 1 = faster), keep the body's faces exact, keep its sharp edges sharp, round the joints to supports and loads, remove floating pieces, fill closed cavities, Create body makes a solid |
 | **Advanced** | Use TopOpt Solver when it is running; pad thickness under supports and loads; SIMP penalty; final sharpness β; move limit; surface density threshold; keep the volume while smoothing; fillet radius (0 = 1.5 elements); trim dead weight costing up to a given % of stiffness (0 = off) |
 
 Every change in the panel is one undo step. The study is stored in the design file, and the densities in the plugin's data inside the design (for Re-mesh).
@@ -138,6 +138,8 @@ The solver also solves studies without SolidCraft, from the command line and scr
 - The result mesh has at most 50 000 triangles, because the host lets a plugin write at most 1 MiB at a time.
 - The first run after installing uses the baseline compiler and is about twice as slow; the compiled code is then cached.
 - The solver's progress in the panel updates on Refresh, not by itself, and the panel has no Cancel for a solver job.
+- SolidCraft's Convert Mesh can rebuild a mesh's faces as planes and cylinders (Reconstruct), but on optimized parts it refused every result tried (FPV frame, bracket), after minutes, so Create body leaves the faces as triangles.
+- The plugin cannot read its sandbox budget yet: in SolidCraft 0.58 to 0.60.1 the host's `craft:host/limits` query is linked only for plugins without panels. A study too big for the sandbox stops with the host's message; start TopOpt Solver for those.
 
 ## Troubleshooting
 
@@ -148,6 +150,6 @@ The solver also solves studies without SolidCraft, from the command line and scr
 | Optimize stops running out of fuel | The study is too big for the sandbox: start TopOpt Solver or lower the budget |
 | "Runs on: SolidCraft, 1 core (TopOpt Solver not running)" while the solver runs | Different folders: the solver's folder and the plugin's `results` folder must be the same |
 | An empty or broken result | Check that supports and loads are on the same body and Keep is not too small |
-| Create body makes no solid | Read the warnings on the Run tab. "sew: unsupported edge contact": Re-mesh with the HC smoother or 40 smoothing passes and Create body again (see [settings-guide.md](settings-guide.md)); or untick "Create body makes a solid" to get at least the mesh body |
+| Create body stops with "mesh.convert failed" | SolidCraft could not make the mesh a solid, so nothing was inserted. Re-mesh with the HC smoother or 40 smoothing passes and Create body again (see [settings-guide.md](settings-guide.md)), or untick "Create body makes a solid" (Mesh tab) to insert the mesh body |
 | "N of M supports had no material at first; optimized again…" | Normal: the optimizer led the load into the nearest supports only, so the study ran again with each of the others made to hold the load, and every support is joined. It takes longer. |
 | "the support at (x, y, z) mm is not joined to the part" | The time limit ended the run first (raise it), the support holds fewer than three directions, or "Join every support to the part" (Settings) is off |

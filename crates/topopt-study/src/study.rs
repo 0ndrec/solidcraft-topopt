@@ -149,7 +149,7 @@ pub struct MeshSettings {
 }
 
 /// Smoothers of the result mesh: id and label.
-pub const SMOOTHERS: [(&str, &str); 3] = [("taubin", "Taubin"), ("hc", "HC (keeps volume)"), ("bilateral", "Bilateral (keeps creases)")];
+pub const SMOOTHERS: [(&str, &str); 3] = [("taubin", "Taubin (fastest)"), ("hc", "HC (keeps volume)"), ("bilateral", "Bilateral (default, keeps creases)")];
 
 impl Default for MeshSettings {
     fn default() -> Self {
@@ -445,8 +445,8 @@ impl Study {
                 let id = SMOOTHERS.iter().find(|x| x.0 == text || x.1 == text).ok_or(format!("unknown smoother `{text}`"))?.0;
                 m.smoother = id.into();
             }
-            // The panel's radio toggles: ticking one selects it; unticking the current one keeps
-            // it (one smoother is always on).
+            // The radio toggles of panels before 0.13 (and of scripts): ticking one selects it;
+            // unticking the current one keeps it (one smoother is always on).
             k if k.starts_with("mesh/smoother_") => {
                 let id = &k["mesh/smoother_".len()..];
                 let id = SMOOTHERS.iter().find(|x| x.0 == id).ok_or(format!("unknown smoother `{id}`"))?.0;
@@ -522,6 +522,11 @@ mod tests {
         assert_eq!(s.mesh.smoother, "taubin");
         s.set_option("mesh/smoother", &json!({"text": "HC (keeps volume)"})).unwrap();
         assert_eq!(s.mesh.smoother, "hc");
+        // The panel's list sends the label it shows.
+        for (id, label) in SMOOTHERS {
+            s.set_option("/mesh/smoother", &json!({"text": label})).unwrap();
+            assert_eq!(s.mesh.smoother, id);
+        }
         assert!(s.set_option("/mesh/smoother_fast", &json!({"flag": true})).is_err());
         let face = FaceRef { body: "B".into(), index: 2, point: None, label: None };
         let a = s.add(Condition::Support { id: 0, faces: vec![face.clone()], dirs: [true; 3] }, None);

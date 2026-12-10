@@ -6,7 +6,7 @@
 |---|---|
 | Rust stable, toolchain **`stable-x86_64-pc-windows-gnu`** | The development machine has no MSVC `link.exe`; the GNU toolchain is self-contained. Every cargo command uses `+stable-x86_64-pc-windows-gnu` |
 | Target `wasm32-unknown-unknown` | The plugin. `.cargo/config.toml` enables `+simd128` (Wasmtime with Cranelift supports it) |
-| `solidcraft-cli` (SolidCraft 0.49.1) on `PATH` | `plugin check`, headless runs, installs |
+| `solidcraft-cli` (SolidCraft 0.55 or later; tested with 0.58) on `PATH` | `plugin check`, headless runs, installs |
 | Python 3 | Manifest and icon generators, test scripts; run with `-I` |
 | `tools/reference/.venv` (numpy, scipy, trimesh) | Independent checks of the core and of meshes |
 | Git Bash | The `scripts/*.sh` |
@@ -63,7 +63,7 @@ scripts/build-plugin.sh topopt
 3. `solidcraft-cli plugin check plugins/topopt` checks the manifest, icons and imports;
 4. packs `plugins/topopt` into `build/topopt.zip`.
 
-Do **not** edit `plugin.json` by hand: `gen_topopt_manifest.py` writes it, and the plugin's `ui-provider.describe()` reads the same file, so the two cannot drift. The generator writes compact JSON and asserts the host's 16 KiB limit. The plugin's version is set there too.
+Do **not** edit `plugin.json` by hand: `gen_topopt_manifest.py` writes it, and the plugin's `ui-provider.describe()` reads the same file, so the two cannot drift. The generator writes compact JSON and asserts the host's 64 KiB limit (SolidCraft 0.55–0.58). The plugin's version is set there too.
 
 ### TopOpt Solver
 
@@ -112,7 +112,10 @@ tools/reference/.venv/Scripts/python tools/reference/check_stl.py out/cantilever
 ### Headless runs in SolidCraft
 
 ```sh
-# The plugin's whole cycle on a test bracket (80×40×20 with a Ø10 hole), no GUI
+# The test bracket (80×40×20 with a Ø10 hole; face 2 is the end at x = 0, face 6 the hole)
+solidcraft-cli run scripts/test_bracket.json --save part.sc
+
+# The plugin's whole cycle on the test bracket, no GUI
 python -I scripts/topopt_headless.py OUT.json build/topopt.zip APPROVAL RESULTS_DIR 8000 40
 
 # End to end with TopOpt Solver: WORKDIR ZIP [max_elements] [iterations] [use_solver 0|1]
@@ -139,7 +142,7 @@ Driving the app from an agent over MCP:
 | Fuel is approved at install; we ask for 10 T | Fuel burns faster in the app than headless |
 | 1 MiB per plugin file read or write | PLY output, up to 50k triangles; the solver protocol in parts of 1 000 000 bytes |
 | A run's file writes are visible only after it ends | Optimize writes the file, Create body inserts it in another run |
-| Manifest ≤ 16 KiB | Compact JSON, checked by the generator |
+| Manifest ≤ 64 KiB | Compact JSON, checked by the generator |
 | The host does not scroll panels (only tables do) | Tabs; each page fits |
 | A ribbon button's label is the `ribbon` slot's name, else the `menu` slot's, else the entry's | Every entry has a readable `menu` slot and an `x-solidcraft-icon` |
 | `forms.open` works only in interactive runs | Panel buttons run the dialog entries, which open their form |
@@ -158,6 +161,6 @@ Driving the app from an agent over MCP:
 
 ## Versions
 
-- Plugin: the manifest version (0.12.2).
+- Plugin: the manifest version (0.13.0) and `min_host_version` (0.55.0).
 - Crates and solver: the workspace `version` (0.1.0); the solver reports it in its heartbeat, `version` and the `started` event.
 - Plugin ↔ solver protocol: `PROTOCOL = 1`; job format: `JOB_VERSION = 1`.

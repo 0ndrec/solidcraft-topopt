@@ -95,8 +95,8 @@ How to read the columns:
 What the numbers say:
 
 - **The defaults are a good start.** Every row converted to a solid.
-  - On an earlier result of this bracket, SolidCraft could not sew the default mesh (`sew: unsupported edge contact`), while HC and 40 smoothing passes converted.
-  - So when Create body leaves a mesh body and the warning names `sew`, Re-mesh with **HC** or **40 smoothing passes** and Create body again.
+  - On an earlier result of this bracket, SolidCraft 0.50 could not sew the default mesh (`sew: unsupported edge contact`), while HC and 40 smoothing passes converted. Since 0.13.0 Create body repairs the mesh before converting it (SolidCraft 0.55+), which takes such cases.
+  - When Create body still stops with "mesh.convert failed", Re-mesh with **HC** or **40 smoothing passes** and Create body again.
 - **When the bore (a kept surface) is not exact,** the Run tab warns that a kept surface "could not take the CAD model's own triangles". Here this happened with Taubin and Finer surface 3: the bore was ragged, about 0.33 mm off. With kept surfaces, stay with the bilateral smoother or HC, and Finer surface 2 or less.
 - **Smoothing passes:**
   - 5 passes is the fastest full-quality mesh here, at 11 s, slightly rougher than 20.
@@ -121,7 +121,7 @@ What the numbers say:
 | Stiffer, lower stress | Higher Keep; or a thinner pad (Advanced) |
 | Every bolt hole in the part | Keep "Join every support to the part" on (Settings); it takes longer |
 | Easier to print | Thinnest member 2–3 × the nozzle width or more |
-| A solid when Create body gives only a mesh | Re-mesh with the HC smoother or 40 smoothing passes |
+| A solid when Create body stops with "mesh.convert failed" | Re-mesh with the HC smoother or 40 smoothing passes |
 | A kept surface exact again | Re-mesh with the bilateral smoother (default) or HC, Finer surface 2 or less |
 | A lighter file | Triangles 10 000–20 000 |
 | The smoothest surface | Triangles 50 000 |

@@ -559,27 +559,23 @@ fn create_body() -> Result<Value, PluginError> {
     let inserted = run("file.insert_mesh", json!({"path": format!("grant:results/{}", result.stl), "units": "mm", "name": name}))?;
     let body = inserted["bodies"][0].as_str().unwrap_or_default().to_owned();
     let mut converted = Value::Null;
-    let mut convert_error = None;
     if study.mesh.convert_solid && !body.is_empty() {
-        // The mesh body stays when the CAD kernel cannot rebuild it as a solid: say why, and how
-        // to try again, rather than losing the insert too.
-        match run("mesh.convert", json!({"body": body, "name": format!("{name} solid")})) {
-            Ok(v) => converted = v,
-            Err(e) => convert_error = Some(format!("{e:?}")),
-        }
+        // Convert Mesh (SolidCraft 0.55+) repairs the mesh first: holes, doubled, flipped and
+        // stray facets. (Its Reconstruct method, planes and cylinders fitted to the facets, was
+        // refused as "faces do not close" on every optimized part tried, after minutes.) One try
+        // only: since SolidCraft 0.58 a command that fails ends the whole run, so a failure
+        // cannot fall back to the mesh body in the same run; the error says why, and the Mesh
+        // tab says what to change.
+        converted = run("mesh.convert", json!({"body": body, "name": format!("{name} solid"), "repair": true}))?;
     }
     let measured = run("inspect.measure", json!({"bodies": [body]}))?;
     if let Some(r) = study.result.as_mut() {
         r.inserted = true;
         r.warnings.retain(|w| !w.starts_with("the body was inserted as a mesh"));
-        if let Some(e) = &convert_error {
-            r.warnings.push(format!(
-                "the body was inserted as a mesh: SolidCraft could not make it a solid ({e}); Re-mesh with other settings (smoothing, triangles) and Create body again, or use the mesh body"
-            ));
-        }
     }
     save(&study)?;
-    Ok(json!({"body": body, "converted": !converted.is_null(), "convert_error": convert_error, "measure": measured["bodies"][0]}))
+    let how = if converted.is_null() { "mesh body" } else { "solid" };
+    Ok(json!({"body": body, "converted": !converted.is_null(), "convert": how, "measure": measured["bodies"][0]}))
 }
 
 // ---------------------------------------------------------------------------------------------

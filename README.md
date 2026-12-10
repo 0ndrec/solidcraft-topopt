@@ -44,7 +44,7 @@ The whole study, with where the loads come from and how the result was checked: 
 
 ## Quick start
 
-Requirements: Rust stable with the `x86_64-pc-windows-gnu` toolchain (or your platform's) and the `wasm32-unknown-unknown` target; Python 3 for the generators; SolidCraft 0.49.1 for the plugin.
+Requirements: Rust stable with the `x86_64-pc-windows-gnu` toolchain (or your platform's) and the `wasm32-unknown-unknown` target; Python 3 for the generators; SolidCraft 0.55 or later for the plugin.
 
 ```sh
 # TopOpt Solver and TopOpt CUDA Solver -> build/solver/
